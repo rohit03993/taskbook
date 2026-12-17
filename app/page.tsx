@@ -59,8 +59,8 @@ export default async function HomePage() {
       <Dark
         kicker="One student"
         frame
-        title="Let's do the demo on one student."
-        body="Fill this form and try the demo. You can move forward only after that."
+        title="See one student, start to finish."
+        body="Try the steps if you want. You can keep reading the rest of the page at any time."
       >
         <StudentJourney />
       </Dark>

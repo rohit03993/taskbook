@@ -734,13 +734,6 @@ type JourneyRecord = {
 
 const journeyStorageKey = "tb-aarav-demo";
 const journeySteps: JourneyStep[] = ["call", "attendance", "fees", "marks", "homework", "done"];
-const holdLines: Record<Exclude<JourneyStep, "done">, string> = {
-  call: "Save this call. Then you can move forward.",
-  attendance: "Press Present or Absent.",
-  fees: "Choose the payment and type the number.",
-  marks: "Type the three marks.",
-  homework: "Send the homework. This opens the rest of the page.",
-};
 const emptyJourney: JourneyRecord = { call: null, attendance: null, fees: null, marks: null, homework: null };
 const callPurposes = ["Fee query", "Attendance", "Documents", "Academic", "Complaint", "General", "Callback needed", "Resolved"];
 const payModes: PayMode[] = ["Cash", "Online", "UPI", "Cheque"];
@@ -957,7 +950,6 @@ function JourneyDossier({ record }: { record: JourneyRecord }) {
 
 export function StudentJourney() {
   const { ref, seen } = useSeen();
-  const stageRef = useRef<HTMLDivElement>(null);
   const booted = useRef(false);
   const timer = useRef<number | null>(null);
   const [ready, setReady] = useState(false);
@@ -977,7 +969,6 @@ export function StudentJourney() {
   const [english, setEnglish] = useState("");
   const [mathsWork, setMathsWork] = useState("");
   const [scienceWork, setScienceWork] = useState("");
-  const [holdHint, setHoldHint] = useState(false);
   const field = "mt-1 h-10 w-full rounded-lg border border-gray-200 bg-white px-3 text-sm font-normal text-gray-950 sm:mt-1.5 sm:h-11";
 
   useEffect(() => {
@@ -1005,87 +996,6 @@ export function StudentJourney() {
     if (!ready) return;
     sessionStorage.setItem(journeyStorageKey, JSON.stringify({ step, progress, record }));
   }, [ready, step, progress, record]);
-
-  const holdPage = ready && progress !== "done";
-  useEffect(() => {
-    if (!holdPage) return;
-    const section = ref.current?.closest("section");
-    if (!section) return;
-    const held: HTMLElement[] = [];
-    let sibling = section.nextElementSibling;
-    while (sibling) {
-      if (sibling instanceof HTMLElement) held.push(sibling);
-      sibling = sibling.nextElementSibling;
-    }
-    const footer = section.parentElement?.parentElement?.querySelector("footer");
-    if (footer instanceof HTMLElement) held.push(footer);
-    held.forEach((node) => { node.inert = true; });
-
-    const limit = () => {
-      const stage = stageRef.current;
-      const stageBottom = stage
-        ? window.scrollY + stage.getBoundingClientRect().bottom
-        : window.scrollY + section.getBoundingClientRect().bottom;
-      return Math.max(0, stageBottom - window.innerHeight + 16);
-    };
-    let hintOn = false;
-    const showHint = (on: boolean) => {
-      if (hintOn === on) return;
-      hintOn = on;
-      setHoldHint(on);
-    };
-    const clamp = () => {
-      const max = limit();
-      if (window.scrollY > max + 1) window.scrollTo(0, max);
-      else if (window.scrollY < max - 48) showHint(false);
-    };
-    const atEnd = () => window.scrollY >= limit() - 2;
-    const onWheel = (event: WheelEvent) => {
-      if (event.deltaY > 0 && atEnd()) {
-        event.preventDefault();
-        showHint(true);
-      }
-    };
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "End") {
-        event.preventDefault();
-        showHint(true);
-        return;
-      }
-      if (!["ArrowDown", "PageDown", " "].includes(event.key) || !atEnd()) return;
-      const target = event.target;
-      if (target instanceof HTMLElement && (target.closest("input, textarea, select") || target.isContentEditable)) return;
-      event.preventDefault();
-      showHint(true);
-    };
-    let touchY = 0;
-    const onTouchStart = (event: TouchEvent) => { touchY = event.touches[0]?.clientY ?? 0; };
-    const onTouchMove = (event: TouchEvent) => {
-      const y = event.touches[0]?.clientY ?? touchY;
-      const fingerUp = y < touchY;
-      touchY = y;
-      if (fingerUp && atEnd()) {
-        event.preventDefault();
-        showHint(true);
-      }
-    };
-
-    window.addEventListener("scroll", clamp, { passive: true });
-    window.addEventListener("wheel", onWheel, { passive: false });
-    window.addEventListener("keydown", onKey);
-    window.addEventListener("touchstart", onTouchStart, { passive: true });
-    window.addEventListener("touchmove", onTouchMove, { passive: false });
-    clamp();
-    return () => {
-      setHoldHint(false);
-      held.forEach((node) => { node.inert = false; });
-      window.removeEventListener("scroll", clamp);
-      window.removeEventListener("wheel", onWheel);
-      window.removeEventListener("keydown", onKey);
-      window.removeEventListener("touchstart", onTouchStart);
-      window.removeEventListener("touchmove", onTouchMove);
-    };
-  }, [holdPage, ref]);
 
   useEffect(() => {
     if (!ready) return;
@@ -1207,7 +1117,6 @@ export function StudentJourney() {
           );
         })}
       </div>
-      <div ref={stageRef}>
       <Shell kicker={step === "done" ? "Student file" : step} seen={seen}>
         <div aria-live="polite">
           {notice && (
@@ -1254,7 +1163,7 @@ export function StudentJourney() {
           {!notice && step === "attendance" && (
             <div className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-gray-950/5">
               <p className="text-lg font-bold">Is Aarav present today?</p>
-              <p className="mt-2 text-sm leading-relaxed text-gray-600">Press Present or Absent. Then we will move forward. {todayLabel()} · Class 5-A · Roll 501.</p>
+              <p className="mt-2 text-sm leading-relaxed text-gray-600">Press Present or Absent. {todayLabel()} · Class 5-A · Roll 501.</p>
               <div className="mt-4 flex flex-col gap-2 sm:flex-row">
                 <button type="button" onClick={() => advance("fees", { attendance: { status: "Present", date: record.attendance?.date || todayLabel() } }, `Present on ${record.attendance?.date || todayLabel()}. A parent WhatsApp goes out only when the school turns that message on.`)} className={`h-12 w-full rounded-xl bg-emerald-600 px-5 text-sm font-bold text-white sm:w-auto ${record.attendance?.status === "Present" ? "ring-2 ring-white" : ""}`}>Present</button>
                 <button type="button" onClick={() => advance("fees", { attendance: { status: "Absent", date: record.attendance?.date || todayLabel() } }, `Absent on ${record.attendance?.date || todayLabel()}.`)} className={`h-12 w-full rounded-xl bg-red-600 px-5 text-sm font-bold text-white sm:w-auto ${record.attendance?.status === "Absent" ? "ring-2 ring-white" : ""}`}>Absent</button>
@@ -1307,7 +1216,7 @@ export function StudentJourney() {
           {!notice && step === "homework" && (
             <div className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-gray-950/5">
               <p className="text-lg font-bold">Homework for today</p>
-              <p className="mt-2 text-sm leading-relaxed text-gray-600">Type Maths and Science, then press Send to parent. This opens the rest of the page.</p>
+              <p className="mt-2 text-sm leading-relaxed text-gray-600">Type Maths and Science, then press Send to parent.</p>
               <div className="mt-4 grid gap-3 sm:grid-cols-2">
                 <label className={label}>Maths
                   <input value={mathsWork} onChange={(event) => setMathsWork(event.target.value)} className={field} placeholder="Page 42" />
@@ -1331,18 +1240,9 @@ export function StudentJourney() {
           )}
         </div>
       </Shell>
-      </div>
       <div className="mt-6">
         <JourneyDossier record={record} />
       </div>
-      {holdPage && holdHint && step !== "done" && (
-        <div className="pointer-events-none fixed inset-x-0 bottom-4 z-40 flex justify-center px-4" role="status">
-          <div className="animate-rise w-full max-w-sm rounded-2xl bg-white px-4 py-3 text-navy-950 shadow-2xl ring-1 ring-navy-950/10">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#128C9B]">Step {journeySteps.indexOf(step) + 1} of 5</p>
-            <p className="mt-1 text-sm font-semibold leading-snug">{holdLines[step]}</p>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

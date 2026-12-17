@@ -302,7 +302,10 @@ export function Footer() {
         </div>
       </div>
       <div className="border-t border-white/10">
-        <p className="container-site py-4 text-xs text-white/45">© {new Date().getFullYear()} {site.name}</p>
+        <div className="container-site flex flex-col gap-2 py-5 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-sm font-semibold tracking-wide text-white sm:text-base">Managed and owned by Maheshwari Vidhyapeeth (Registration number 09ABZFM4571C1ZR)</p>
+          <p className="text-xs text-white/45">© {new Date().getFullYear()} {site.name}</p>
+        </div>
       </div>
     </footer>
   );
